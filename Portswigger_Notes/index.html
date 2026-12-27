@@ -227,6 +227,22 @@
       background: rgba(136,192,208,0.08);
       border-radius: 0 6px 6px 0;
     }
+    .callout-title {
+      font-weight: 600;
+      font-size: 12.5px;
+      margin-bottom: 4px;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    blockquote.callout-danger { border-left-color: #8f5b5b; background: rgba(143,91,91,0.10); }
+    blockquote.callout-danger .callout-title { color: #c48484; }
+    blockquote.callout-warning { border-left-color: #8c6f52; background: rgba(140,111,82,0.10); }
+    blockquote.callout-warning .callout-title { color: #c4a482; }
+    blockquote.callout-tip { border-left-color: #567a63; background: rgba(86,122,99,0.10); }
+    blockquote.callout-tip .callout-title { color: #8ab599; }
+    blockquote.callout-example { border-left-color: #706285; background: rgba(112,98,133,0.10); }
+    blockquote.callout-example .callout-title { color: #a898c2; }
     .canvas-node table, #drawer-body table {
       width: 100%;
       border-collapse: collapse;
@@ -840,6 +856,20 @@
 
           const contentDiv = document.createElement("div");
           contentDiv.innerHTML = marked.parse(n.text || "");
+          contentDiv.querySelectorAll("blockquote").forEach(bq => {
+            const firstP = bq.querySelector("p");
+            if (!firstP) return;
+            const m = firstP.innerHTML.match(/^\[!([a-zA-Z]+)\]\s*(.*)$/s);
+            if (m) {
+              const type = m[1].toLowerCase();
+              const title = m[2].trim() || type;
+              bq.classList.add(`callout-${type}`);
+              const titleEl = document.createElement("div");
+              titleEl.className = "callout-title";
+              titleEl.innerHTML = title;
+              firstP.replaceWith(titleEl);
+            }
+          });
           el.appendChild(contentDiv);
           world.appendChild(el);
           nodeElements[n.id] = el;

@@ -366,15 +366,11 @@
   </div>
   <div id="filter-bar">
     <button class="pill active" data-filter="all">All</button>
-    <button class="pill" data-filter="phase:1">1: Recon</button>
-    <button class="pill" data-filter="phase:2">2: Initial Access</button>
-    <button class="pill" data-filter="phase:3">3: Creds</button>
-    <button class="pill" data-filter="phase:4">4: PrivEsc</button>
-    <button class="pill" data-filter="phase:5">5: Lateral</button>
-    <button class="pill" data-filter="phase:6">6: Persistence</button>
-    <button class="pill" data-filter="phase:7">7: Cloud/Trust</button>
-    <button class="pill" data-filter="tier-0">Tier-0</button>
-    <button class="pill" data-filter="tools">Tools</button>
+    <button class="pill" data-filter="labs">Labs</button>
+    <button class="pill" data-filter="concepts">Concepts</button>
+    <button class="pill" data-filter="payloads">Payloads &amp; Mechanics</button>
+    <button class="pill" data-filter="solutions">Solutions</button>
+    <button class="pill" data-filter="fixes">Fixes &amp; Impact</button>
   </div>
   <div id="search-results"></div>
   <div id="viewport">
@@ -407,12 +403,12 @@
 
   <script>
     const OBSIDIAN_COLORS = {
-      "1": "#ef4444",
-      "2": "#f97316",
-      "3": "#eab308",
-      "4": "#22c55e",
-      "5": "#06b6d4",
-      "6": "#a855f7"
+      "1": "#8f5b5b",
+      "2": "#8c6f52",
+      "3": "#857c54",
+      "4": "#567a63",
+      "5": "#4f7482",
+      "6": "#706285"
     };
 
     mermaid.initialize({ startOnLoad: false, theme: "dark", securityLevel: "loose" });
@@ -605,14 +601,13 @@
           el.classList.remove("dimmed");
           return;
         }
-        const path = (nodeMapJson[n.id] || "").toLowerCase();
+        const txt = (n.text || "").toLowerCase();
         let match = false;
-        if (filter === "tier-0") match = n.color === "1";
-        else if (filter === "tools") match = path.startsWith("03-tools/") || n.color === "4";
-        else if (filter.startsWith("phase:")) {
-          const p = filter.split(":")[1];
-          match = path.includes(`/0${p}-`) || path.includes(`0${p} -`) || (n.label && n.label.startsWith(`${p}.`));
-        }
+        if (filter === "labs") match = txt.includes("lab:");
+        else if (filter === "concepts") match = txt.includes("what is ") || txt.includes("the idea");
+        else if (filter === "payloads") match = txt.includes("payload / example") || txt.includes("how it works");
+        else if (filter === "solutions") match = txt.includes("step-by-step solution");
+        else if (filter === "fixes") match = txt.includes("how to fix") || txt.includes("real-world impact");
         el.classList.toggle("dimmed", !match);
       });
     }

@@ -1,6 +1,6 @@
 <div align="center">
 
-# AD_Notes
+# Notes
 
 ### Active Directory Attack Flow & Assessment Knowledge Base
 
@@ -8,7 +8,7 @@
 
 Maps the complete enterprise AD kill chain from initial unauthenticated reconnaissance (`M0`) through domain dominance (`M6`) and hybrid/cloud pivoting (`M7`), combining 69 atomic technique playbooks, 8 progression milestones, 12 phase maps, and 55 assessment tools into a single navigable Obsidian vault.
 
-[Live Canvas](https://5aranx.github.io/AD_Notes/) ·
+[Live Canvas](https://5aranx.github.io/Notes/) ·
 [Executive Summary](#executive-summary) ·
 [Architecture](#architecture) ·
 [Kill-Chain Taxonomy](#kill-chain-taxonomy) ·
@@ -122,7 +122,7 @@ Every note uses consistent YAML frontmatter and section structure for both human
 ## Quick Start
 
 ```bash
-git clone https://github.com/5aranx/AD_Notes.git
+git clone https://github.com/5aranx/Notes.git
 ```
 
 1. Open **Obsidian** → **Open folder as vault** → select `AD_Notes/`.

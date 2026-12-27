@@ -2,20 +2,28 @@
 
 # Notes
 
-### Active Directory Attack Flow & Assessment Knowledge Base
+### Multi-Domain Security & Technical Knowledge Base
 
-**An interconnected Active Directory red-team and defensive assessment knowledge base built alongside [`AD.canvas`](AD.canvas).**
+**An interconnected security assessment knowledge base with interactive Obsidian Canvas viewers.**
 
-Maps the complete enterprise AD kill chain from initial unauthenticated reconnaissance (`M0`) through domain dominance (`M6`) and hybrid/cloud pivoting (`M7`), combining 69 atomic technique playbooks, 8 progression milestones, 12 phase maps, and 55 assessment tools into a single navigable Obsidian vault.
-
-[Live Canvas](https://5aranx.github.io/Notes/AD) ·
-[Executive Summary](#executive-summary) ·
-[Architecture](#architecture) ·
-[Kill-Chain Taxonomy](#kill-chain-taxonomy) ·
+[Notes Hub](https://5aranx.github.io/Notes/) ·
+[AD Canvas](https://5aranx.github.io/Notes/AD) ·
+[PortSwigger Canvas](https://5aranx.github.io/Notes/Portswigger_Notes) ·
+[Domains](#domains) ·
 [Repository Structure](#repository-structure) ·
-[Note Anatomy](#note-anatomy) ·
 [Quick Start](#quick-start) ·
 [Operational Safety](#operational-safety)
+
+</div>
+
+---
+
+## Domains
+
+| Domain | Live Viewer | Contents |
+|---|---|---|
+| **Active Directory (`AD`)** | [5aranx.github.io/Notes/AD](https://5aranx.github.io/Notes/AD) | [`AD.canvas`](AD.canvas) + 144 structured Markdown notes (7 kill-chain phases, `M0`–`M7` milestones, AD CS `ESC1`–`ESC17`, 55 tools) |
+| **PortSwigger Web Security (`Portswigger_Notes`)** | [5aranx.github.io/Notes/Portswigger_Notes](https://5aranx.github.io/Notes/Portswigger_Notes) | [`PortSwigger-Web-Security-Master.canvas`](Portswigger_Notes/PortSwigger-Web-Security-Master.canvas) interactive web security flowchart |
 
 </div>
 
@@ -75,9 +83,15 @@ The vault mirrors the left-to-right progression of [`AD.canvas`](AD.canvas), con
 ## Repository Structure
 
 ```text
-AD_Notes/
-├── AD.canvas                           # Full interactive Obsidian Canvas flowchart (164 nodes, 97 edges)
+Notes/
+├── index.html                          # Multi-domain Notes Hub (https://5aranx.github.io/Notes/)
 ├── README.md                           # Repository documentation
+├── AD/
+│   └── index.html                      # Interactive AD Canvas viewer (/Notes/AD)
+├── AD.canvas                           # Active Directory attack flowchart (164 nodes, 97 edges)
+├── Portswigger_Notes/
+│   ├── index.html                      # Interactive PortSwigger Canvas viewer (/Notes/Portswigger_Notes)
+│   └── PortSwigger-Web-Security-Master.canvas
 ├── 00-MOCs/                            # 12 Maps of Content (master index, phases 1–7, 4a–4c, toolkit)
 ├── 01-Milestones/                      # 8 gateway checkpoints (M0–M7) with validation & exit criteria
 ├── 02-Techniques/                      # 69 atomic technique playbooks

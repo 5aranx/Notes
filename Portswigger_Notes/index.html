@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>PortSwigger Notes — Web Security Canvas</title>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
   <style>
     :root {
       --bg: #111318;
@@ -427,7 +426,7 @@
       "6": "#706285"
     };
 
-    mermaid.initialize({ startOnLoad: false, theme: "dark", securityLevel: "loose" });
+    // Mermaid removed for fast mobile load
 
     const viewport = document.getElementById("viewport");
     const world = document.getElementById("world");
@@ -510,12 +509,14 @@
     function renderVisibleNodes() {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const pad = 400 / Math.max(scale, 0.05);
+      const pad = 250 / Math.max(scale, 0.05);
       const minVX = -panX / scale - pad;
       const minVY = -panY / scale - pad;
       const maxVX = (vw - panX) / scale + pad;
       const maxVY = (vh - panY) / scale + pad;
 
+      let mounted = 0;
+      const maxNodes = 60;
       allNodes.forEach(n => {
         if (n.type !== "text") return;
         const el = nodeElements[n.id];
@@ -525,7 +526,8 @@
           n.x <= maxVX &&
           n.y + n.height >= minVY &&
           n.y <= maxVY;
-        if (visible) {
+        if (visible && mounted < maxNodes) {
+          mounted++;
           if (!el.parentNode) world.appendChild(el);
           renderNodeContent(n, el);
         } else if (el.parentNode) {
@@ -907,38 +909,44 @@
           nodeElements[n.id] = el;
         });
 
-        (data.edges || []).forEach(edge => {
-          const from = nodeMap[edge.fromNode];
-          const to = nodeMap[edge.toNode];
-          if (!from || !to) return;
-          const p1 = sidePoint(from, edge.fromSide || "right");
-          const p2 = sidePoint(to, edge.toSide || "left");
-          const dx = Math.abs(p2.x - p1.x) * 0.45 + 40;
-          const c1x = edge.fromSide === "left" ? p1.x - dx : (edge.fromSide === "right" ? p1.x + dx : p1.x);
-          const c1y = edge.fromSide === "top" ? p1.y - dx : (edge.fromSide === "bottom" ? p1.y + dx : p1.y);
-          const c2x = edge.toSide === "left" ? p2.x - dx : (edge.toSide === "right" ? p2.x + dx : p2.x);
-          const c2y = edge.toSide === "top" ? p2.y - dx : (edge.toSide === "bottom" ? p2.y + dx : p2.y);
+        if ((data.edges || []).length <= 400) {
+          (data.edges || []).forEach(edge => {
+            const from = nodeMap[edge.fromNode];
+            const to = nodeMap[edge.toNode];
+            if (!from || !to) return;
+            const p1 = sidePoint(from, edge.fromSide || "right");
+            const p2 = sidePoint(to, edge.toSide || "left");
+            const dx = Math.abs(p2.x - p1.x) * 0.45 + 40;
+            const c1x = edge.fromSide === "left" ? p1.x - dx : (edge.fromSide === "right" ? p1.x + dx : p1.x);
+            const c1y = edge.fromSide === "top" ? p1.y - dx : (edge.fromSide === "bottom" ? p1.y + dx : p1.y);
+            const c2x = edge.toSide === "left" ? p2.x - dx : (edge.toSide === "right" ? p2.x + dx : p2.x);
+            const c2y = edge.toSide === "top" ? p2.y - dx : (edge.toSide === "bottom" ? p2.y + dx : p2.y);
 
-          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-          path.setAttribute("d", `M ${p1.x} ${p1.y} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2.x} ${p2.y}`);
-          path.setAttribute("fill", "none");
-          path.setAttribute("stroke", "#64748b");
-          path.setAttribute("stroke-width", "2.5");
-          path.setAttribute("marker-end", "url(#arrow)");
-          edgesLayer.appendChild(path);
+            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            path.setAttribute("d", `M ${p1.x} ${p1.y} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2.x} ${p2.y}`);
+            path.setAttribute("fill", "none");
+            path.setAttribute("stroke", "#64748b");
+            path.setAttribute("stroke-width", "2.5");
+            path.setAttribute("marker-end", "url(#arrow)");
+            edgesLayer.appendChild(path);
 
-          if (edge.label) {
-            const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
-            txt.setAttribute("x", (p1.x + p2.x) / 2);
-            txt.setAttribute("y", (p1.y + p2.y) / 2 - 6);
-            txt.setAttribute("text-anchor", "middle");
-            txt.setAttribute("class", "edge-label");
-            txt.textContent = edge.label;
-            edgesLayer.appendChild(txt);
-          }
-        });
+            if (edge.label) {
+              const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+              txt.setAttribute("x", (p1.x + p2.x) / 2);
+              txt.setAttribute("y", (p1.y + p2.y) / 2 - 6);
+              txt.setAttribute("text-anchor", "middle");
+              txt.setAttribute("class", "edge-label");
+              txt.textContent = edge.label;
+              edgesLayer.appendChild(txt);
+            }
+          });
+        }
 
-        fitToScreen();
+        if (allNodes.length > 300 && allNodes[0]) {
+          focusNode(allNodes[0]);
+        } else {
+          fitToScreen();
+        }
         renderVisibleNodes();
         statusEl.textContent = `${allNodes.length} nodes · ${(data.edges || []).length} edges · Drag to pan, scroll/pinch to zoom`;
       } catch (err) {

@@ -463,6 +463,7 @@
     let bounds = { minX: 0, minY: 0, maxX: 1000, maxY: 1000 };
 
     let rafPending = false;
+    let renderTimer = null;
     function applyTransform() {
       if (rafPending) return;
       rafPending = true;
@@ -471,6 +472,65 @@
         world.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${scale})`;
         zoomLabel.textContent = `${Math.round(scale * 100)}%`;
         drawMinimap();
+        clearTimeout(renderTimer);
+        renderTimer = setTimeout(renderVisibleNodes, 40);
+      });
+    }
+
+    function renderNodeContent(n, el) {
+      if (el.dataset.rendered === "full") return;
+      if (scale < 0.22) {
+        if (el.dataset.rendered === "lod") return;
+        const title = (n.text || "").split("\n")[0].replace(/^#+\s*/, "");
+        el.innerHTML = `<div style="font-weight:600;font-size:14px;opacity:0.9">${title.replace(/</g, "&lt;")}</div>`;
+        el.dataset.rendered = "lod";
+        return;
+      }
+      el.innerHTML = "";
+      const contentDiv = document.createElement("div");
+      contentDiv.innerHTML = marked.parse(n.text || "");
+      contentDiv.querySelectorAll("blockquote").forEach(bq => {
+        const firstP = bq.querySelector("p");
+        if (!firstP) return;
+        const m = firstP.innerHTML.match(/^\[!([a-zA-Z]+)\]\s*(.*)$/s);
+        if (m) {
+          const type = m[1].toLowerCase();
+          const title = m[2].trim() || type;
+          bq.classList.add(`callout-${type}`);
+          const titleEl = document.createElement("div");
+          titleEl.className = "callout-title";
+          titleEl.innerHTML = title;
+          firstP.replaceWith(titleEl);
+        }
+      });
+      el.appendChild(contentDiv);
+      el.dataset.rendered = "full";
+    }
+
+    function renderVisibleNodes() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const pad = 400 / Math.max(scale, 0.05);
+      const minVX = -panX / scale - pad;
+      const minVY = -panY / scale - pad;
+      const maxVX = (vw - panX) / scale + pad;
+      const maxVY = (vh - panY) / scale + pad;
+
+      allNodes.forEach(n => {
+        if (n.type !== "text") return;
+        const el = nodeElements[n.id];
+        if (!el) return;
+        const visible =
+          n.x + n.width >= minVX &&
+          n.x <= maxVX &&
+          n.y + n.height >= minVY &&
+          n.y <= maxVY;
+        if (visible) {
+          if (!el.parentNode) world.appendChild(el);
+          renderNodeContent(n, el);
+        } else if (el.parentNode) {
+          el.remove();
+        }
       });
     }
 
@@ -844,34 +904,6 @@
           el.style.height = `${n.height}px`;
           const col = OBSIDIAN_COLORS[n.color];
           if (col) el.style.borderColor = col;
-
-          if (nodeMapJson[n.id]) {
-            const btn = document.createElement("button");
-            btn.className = "node-note-btn";
-            btn.textContent = "Open Note";
-            const title = (n.text || "").split("\n")[0].replace(/^#+\s*/, "");
-            btn.onclick = (e) => { e.stopPropagation(); openNoteDrawer(n.id, title); };
-            el.appendChild(btn);
-          }
-
-          const contentDiv = document.createElement("div");
-          contentDiv.innerHTML = marked.parse(n.text || "");
-          contentDiv.querySelectorAll("blockquote").forEach(bq => {
-            const firstP = bq.querySelector("p");
-            if (!firstP) return;
-            const m = firstP.innerHTML.match(/^\[!([a-zA-Z]+)\]\s*(.*)$/s);
-            if (m) {
-              const type = m[1].toLowerCase();
-              const title = m[2].trim() || type;
-              bq.classList.add(`callout-${type}`);
-              const titleEl = document.createElement("div");
-              titleEl.className = "callout-title";
-              titleEl.innerHTML = title;
-              firstP.replaceWith(titleEl);
-            }
-          });
-          el.appendChild(contentDiv);
-          world.appendChild(el);
           nodeElements[n.id] = el;
         });
 
@@ -907,24 +939,8 @@
         });
 
         fitToScreen();
+        renderVisibleNodes();
         statusEl.textContent = `${allNodes.length} nodes · ${(data.edges || []).length} edges · Drag to pan, scroll/pinch to zoom`;
-
-        const mermaidBlocks = Array.from(document.querySelectorAll("pre code.language-mermaid"));
-        let idx = 0;
-        async function renderNextMermaid() {
-          if (idx >= mermaidBlocks.length) return;
-          const code = mermaidBlocks[idx++];
-          const pre = code.parentElement;
-          try {
-            const { svg } = await mermaid.render(`mmd-${idx}`, code.textContent);
-            const div = document.createElement("div");
-            div.className = "mermaid";
-            div.innerHTML = svg;
-            pre.replaceWith(div);
-          } catch (_) {}
-          setTimeout(renderNextMermaid, 16);
-        }
-        setTimeout(renderNextMermaid, 100);
       } catch (err) {
         statusEl.textContent = `Failed to load AD.canvas: ${err.message}`;
       }

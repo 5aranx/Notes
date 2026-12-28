@@ -138,6 +138,13 @@
       background-image: radial-gradient(#232834 1px, transparent 1px);
       background-size: 24px 24px;
     }
+    #overview-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
     #viewport.dragging { cursor: grabbing; }
     #world {
       position: absolute;
@@ -389,6 +396,7 @@
   </div>
   <div id="search-results"></div>
   <div id="viewport">
+    <canvas id="overview-layer"></canvas>
     <div id="world">
       <svg id="edges-layer">
         <defs>
@@ -437,6 +445,45 @@
     const searchResults = document.getElementById("search-results");
     const minimap = document.getElementById("minimap");
     const mctx = minimap.getContext("2d");
+    const overview = document.getElementById("overview-layer");
+    const octx = overview.getContext("2d");
+
+    function drawOverview() {
+      const w = overview.width = window.innerWidth;
+      const h = overview.height = window.innerHeight;
+      octx.clearRect(0, 0, w, h);
+      if (!allNodes.length) return;
+
+      octx.save();
+      octx.translate(panX, panY);
+      octx.scale(scale, scale);
+
+      octx.strokeStyle = "#475569";
+      octx.lineWidth = Math.max(1.5, 1.5 / scale);
+      octx.beginPath();
+      for (let i = 0; i < allEdges.length; i++) {
+        const e = allEdges[i];
+        const f = nodeMap[e.fromNode];
+        const t = nodeMap[e.toNode];
+        if (!f || !t) continue;
+        const p1 = sidePoint(f, e.fromSide || "right");
+        const p2 = sidePoint(t, e.toSide || "left");
+        octx.moveTo(p1.x, p1.y);
+        octx.lineTo(p2.x, p2.y);
+      }
+      octx.stroke();
+
+      for (let i = 0; i < allNodes.length; i++) {
+        const n = allNodes[i];
+        if (n.type !== "text") continue;
+        octx.fillStyle = "#181b22";
+        octx.strokeStyle = OBSIDIAN_COLORS[n.color] || "#2e3440";
+        octx.lineWidth = Math.max(1.5, 1.5 / scale);
+        octx.fillRect(n.x, n.y, n.width, n.height);
+        octx.strokeRect(n.x, n.y, n.width, n.height);
+      }
+      octx.restore();
+    }
     const drawer = document.getElementById("note-drawer");
     const drawerTitle = document.getElementById("drawer-title");
     const drawerGh = document.getElementById("drawer-gh");
@@ -470,6 +517,7 @@
         rafPending = false;
         world.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${scale})`;
         zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+        drawOverview();
         drawMinimap();
         clearTimeout(renderTimer);
         renderTimer = setTimeout(renderVisibleNodes, 40);

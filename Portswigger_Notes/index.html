@@ -506,6 +506,9 @@
       el.dataset.rendered = "full";
     }
 
+    let allEdges = [];
+    let nodeMap = {};
+
     function renderVisibleNodes() {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
@@ -517,10 +520,11 @@
 
       let mounted = 0;
       const maxNodes = 60;
+      const visibleIds = new Set();
+
       allNodes.forEach(n => {
         if (n.type !== "text") return;
-        const el = nodeElements[n.id];
-        if (!el) return;
+        let el = nodeElements[n.id];
         const visible =
           n.x + n.width >= minVX &&
           n.x <= maxVX &&
@@ -528,12 +532,61 @@
           n.y <= maxVY;
         if (visible && mounted < maxNodes) {
           mounted++;
+          visibleIds.add(n.id);
+          if (!el) {
+            el = document.createElement("div");
+            el.className = "canvas-node";
+            el.style.left = `${n.x}px`;
+            el.style.top = `${n.y}px`;
+            el.style.width = `${n.width}px`;
+            el.style.height = `${n.height}px`;
+            const col = OBSIDIAN_COLORS[n.color];
+            if (col) el.style.borderColor = col;
+            nodeElements[n.id] = el;
+          }
           if (!el.parentNode) world.appendChild(el);
           renderNodeContent(n, el);
-        } else if (el.parentNode) {
+        } else if (el && el.parentNode) {
           el.remove();
         }
       });
+
+      // Render only edges connected to currently visible nodes
+      edgesLayer.querySelectorAll("path, text").forEach(e => e.remove());
+      let edgeCount = 0;
+      for (let i = 0; i < allEdges.length && edgeCount < 120; i++) {
+        const edge = allEdges[i];
+        if (!visibleIds.has(edge.fromNode) && !visibleIds.has(edge.toNode)) continue;
+        const from = nodeMap[edge.fromNode];
+        const to = nodeMap[edge.toNode];
+        if (!from || !to) continue;
+        edgeCount++;
+        const p1 = sidePoint(from, edge.fromSide || "right");
+        const p2 = sidePoint(to, edge.toSide || "left");
+        const dx = Math.abs(p2.x - p1.x) * 0.45 + 40;
+        const c1x = edge.fromSide === "left" ? p1.x - dx : (edge.fromSide === "right" ? p1.x + dx : p1.x);
+        const c1y = edge.fromSide === "top" ? p1.y - dx : (edge.fromSide === "bottom" ? p1.y + dx : p1.y);
+        const c2x = edge.toSide === "left" ? p2.x - dx : (edge.toSide === "right" ? p2.x + dx : p2.x);
+        const c2y = edge.toSide === "top" ? p2.y - dx : (edge.toSide === "bottom" ? p2.y + dx : p2.y);
+
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", `M ${p1.x} ${p1.y} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2.x} ${p2.y}`);
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", "#64748b");
+        path.setAttribute("stroke-width", "2.5");
+        path.setAttribute("marker-end", "url(#arrow)");
+        edgesLayer.appendChild(path);
+
+        if (edge.label) {
+          const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          txt.setAttribute("x", (p1.x + p2.x) / 2);
+          txt.setAttribute("y", (p1.y + p2.y) / 2 - 6);
+          txt.setAttribute("text-anchor", "middle");
+          txt.setAttribute("class", "edge-label");
+          txt.textContent = edge.label;
+          edgesLayer.appendChild(txt);
+        }
+      }
     }
 
     function drawMinimap() {
@@ -865,7 +918,8 @@
         }
 
         allNodes = data.nodes || [];
-        const nodeMap = Object.fromEntries(allNodes.map(n => [n.id, n]));
+        allEdges = data.edges || [];
+        nodeMap = Object.fromEntries(allNodes.map(n => [n.id, n]));
 
         let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
         allNodes.forEach(n => {
@@ -908,39 +962,6 @@
           if (col) el.style.borderColor = col;
           nodeElements[n.id] = el;
         });
-
-        if ((data.edges || []).length <= 400) {
-          (data.edges || []).forEach(edge => {
-            const from = nodeMap[edge.fromNode];
-            const to = nodeMap[edge.toNode];
-            if (!from || !to) return;
-            const p1 = sidePoint(from, edge.fromSide || "right");
-            const p2 = sidePoint(to, edge.toSide || "left");
-            const dx = Math.abs(p2.x - p1.x) * 0.45 + 40;
-            const c1x = edge.fromSide === "left" ? p1.x - dx : (edge.fromSide === "right" ? p1.x + dx : p1.x);
-            const c1y = edge.fromSide === "top" ? p1.y - dx : (edge.fromSide === "bottom" ? p1.y + dx : p1.y);
-            const c2x = edge.toSide === "left" ? p2.x - dx : (edge.toSide === "right" ? p2.x + dx : p2.x);
-            const c2y = edge.toSide === "top" ? p2.y - dx : (edge.toSide === "bottom" ? p2.y + dx : p2.y);
-
-            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-            path.setAttribute("d", `M ${p1.x} ${p1.y} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2.x} ${p2.y}`);
-            path.setAttribute("fill", "none");
-            path.setAttribute("stroke", "#64748b");
-            path.setAttribute("stroke-width", "2.5");
-            path.setAttribute("marker-end", "url(#arrow)");
-            edgesLayer.appendChild(path);
-
-            if (edge.label) {
-              const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
-              txt.setAttribute("x", (p1.x + p2.x) / 2);
-              txt.setAttribute("y", (p1.y + p2.y) / 2 - 6);
-              txt.setAttribute("text-anchor", "middle");
-              txt.setAttribute("class", "edge-label");
-              txt.textContent = edge.label;
-              edgesLayer.appendChild(txt);
-            }
-          });
-        }
 
         if (allNodes.length > 300 && allNodes[0]) {
           focusNode(allNodes[0]);
